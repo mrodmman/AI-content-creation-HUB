@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "kraken-creator-studio",
+  "name": "ai-content-creation-hub",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-01-15",
   "compatibility_flags": ["nodejs_compat"],
@@ -22,7 +22,6 @@
     {
       "binding": "DB",
       "database_name": "kraken-creator-studio-db",
-      "database_id": "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID",
       "migrations_dir": "migrations"
     }
   ],
