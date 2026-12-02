@@ -1,0 +1,34 @@
+# Kraken Creator Studio — Local Development Secrets Example
+# Copy this file to `.dev.vars` for local development with Wrangler / Vite.
+# NEVER commit `.dev.vars` or actual secret values to GitHub.
+# In production, configure secrets with `wrangler secret put <NAME>`.
+
+# Required: Replicate API token (from https://replicate.com/account/api-tokens)
+# Leave empty in local development to run in clearly labeled Demo/Mock Mode.
+REPLICATE_API_TOKEN=
+
+# Optional: Replicate webhook signing secret (whsec_...)
+# If omitted, the Worker fetches and caches it from GET /v1/webhooks/default/secret.
+REPLICATE_WEBHOOK_SECRET=
+
+# Required for Telegram delivery: Bot token from @BotFather
+TELEGRAM_BOT_TOKEN=
+
+# Required for Telegram delivery: Target chat or channel ID (numeric or @channel)
+TELEGRAM_CHAT_ID=
+
+# Production public base URL for Replicate webhooks (e.g. https://studio.kbkcompanies.com)
+APP_BASE_URL=http://localhost:5173
+
+# Cloudflare Access JWT validation (required in production)
+# CF_ACCESS_TEAM_DOMAIN=https://your-team.cloudflareaccess.com
+# CF_ACCESS_AUD=your-cloudflare-access-application-audience-tag
+CF_ACCESS_TEAM_DOMAIN=
+CF_ACCESS_AUD=
+
+# Local development ONLY — MUST be "false" (or omitted) in production!
+# Allows bypassing Cloudflare Access JWT checks when ENVIRONMENT=development.
+DEV_AUTH_BYPASS=true
+
+# Optional: force mock provider behavior even when API tokens are present ("true" | "false")
+ENABLE_MOCK_MODE=false

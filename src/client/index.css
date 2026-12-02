@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-obsidian-950: #090b10;
+  --color-obsidian-900: #0e1118;
+  --color-obsidian-850: #131722;
+  --color-obsidian-800: #181d2b;
+  --color-obsidian-700: #232a3d;
+  --color-obsidian-600: #313b54;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  * {
+    border-color: rgba(148, 163, 184, 0.14);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #090b10;
+    color: #f1f5f9;
+    background-image:
+      radial-gradient(ellipse 75% 45% at 15% -10%, rgba(139, 92, 246, 0.14), transparent 65%),
+      radial-gradient(ellipse 65% 40% at 88% -5%, rgba(59, 130, 246, 0.12), transparent 60%);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Custom studio scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 92, 246, 0.45);
+}
+
+/* Subtle range slider styling */
+input[type="range"].studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #1f2638;
+  outline: none;
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%);
+  border: 2px solid #0e1118;
+  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.35);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+.studio-panel {
+  background: linear-gradient(180deg, rgba(22, 27, 40, 0.88) 0%, rgba(14, 17, 24, 0.94) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  box-shadow: 0 12px 32px -16px rgba(0, 0, 0, 0.75);
+}
+
+.studio-accent-btn {
+  background: linear-gradient(135deg, #7c3aed 0%, #3b82f6 100%);
+  box-shadow: 0 8px 24px -8px rgba(124, 58, 237, 0.65);
+}
+
+.studio-accent-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #8b5cf6 0%, #60a5fa 100%);
+  box-shadow: 0 10px 28px -8px rgba(96, 165, 250, 0.7);
+}

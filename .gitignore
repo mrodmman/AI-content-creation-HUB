@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build outputs
+dist/
+dist-ssr/
+.wrangler/
+.vite/
+
+# Local secrets & environment files (NEVER commit secrets)
+.dev.vars
+.dev.vars.local
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Editor & OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Logs & coverage
+*.log
+npm-debug.log*
+coverage/
+.vitest/

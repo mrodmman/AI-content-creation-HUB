@@ -1,0 +1,58 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kraken-creator-studio",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-01-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "ENVIRONMENT": "development",
+    "APP_NAME": "Kraken Creator Studio",
+    "APP_BASE_URL": "https://studio.kbkcompanies.com"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kraken-creator-studio-db",
+      "database_id": "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "kraken-creator-studio-media"
+    }
+  ]
+  // Optional: Custom domain route (uncomment after configuring DNS & Cloudflare Access)
+  // "routes": [
+  //   {
+  //     "pattern": "studio.kbkcompanies.com",
+  //     "custom_domain": true
+  //   }
+  // ],
+  // Optional: Cloudflare Queues (requires Workers Paid plan; free tier uses webhooks + ctx.waitUntil + polling fallback)
+  // "queues": {
+  //   "producers": [
+  //     {
+  //       "binding": "GENERATION_QUEUE",
+  //       "queue": "kraken-generation-jobs"
+  //     }
+  //   ],
+  //   "consumers": [
+  //     {
+  //       "queue": "kraken-generation-jobs",
+  //       "max_batch_size": 5,
+  //       "max_retries": 3
+  //     }
+  //   ]
+  // }
+}
