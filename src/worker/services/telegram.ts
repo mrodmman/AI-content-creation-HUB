@@ -4,7 +4,7 @@ import type {
   TelegramSettings,
   TelegramTriggerType,
 } from '../../shared/types';
-import { redactSecrets } from '../lib/security';
+import { isConfiguredSecret, redactSecrets } from '../lib/security';
 import type { Env } from '../types';
 import { getAppSettings } from './settings';
 
@@ -35,12 +35,7 @@ interface JobCaptionMeta {
 }
 
 export function isTelegramConfigured(env: Env): boolean {
-  return Boolean(
-    env.TELEGRAM_BOT_TOKEN &&
-      env.TELEGRAM_BOT_TOKEN.trim() !== '' &&
-      env.TELEGRAM_CHAT_ID &&
-      env.TELEGRAM_CHAT_ID.trim() !== '',
-  );
+  return isConfiguredSecret(env.TELEGRAM_BOT_TOKEN) && isConfiguredSecret(env.TELEGRAM_CHAT_ID);
 }
 
 export function escapeHtml(input: string): string {

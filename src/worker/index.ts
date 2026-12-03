@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { authenticateRequest, redactSecrets } from './lib/security';
 import { analyticsRoutes } from './routes/analytics';
+import { authRoutes } from './routes/auth';
 import { generationRoutes, webhookRoutes } from './routes/generations';
 import { characterRoutes, promptRoutes } from './routes/library';
 import { collectionRoutes, galleryRoutes, mediaRoutes } from './routes/media';
@@ -26,9 +27,12 @@ app.use('*', async (c, next) => {
 // Publicly reachable verified provider webhooks (authenticated via HMAC-SHA256, not user cookies)
 app.route('/api/webhooks', webhookRoutes);
 
-// Cloudflare Access JWT authentication guard on all studio API routes
+// Built-in password login/logout & auth status endpoints
+app.route('/api/auth', authRoutes);
+
+// Authentication guard on all studio API routes (STUDIO_PASSWORD session cookie or Cloudflare Access JWT)
 app.use('/api/*', async (c, next) => {
-  if (c.req.path.startsWith('/api/webhooks/')) {
+  if (c.req.path.startsWith('/api/webhooks/') || c.req.path.startsWith('/api/auth/')) {
     return next();
   }
 

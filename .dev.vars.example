@@ -3,8 +3,11 @@
 # NEVER commit `.dev.vars` or actual secret values to GitHub.
 # In production, configure secrets with `wrangler secret put <NAME>`.
 
+# Built-in Studio password login (no Cloudflare Access / Zero Trust required)
+STUDIO_PASSWORD=
+
 # Required: Replicate API token (from https://replicate.com/account/api-tokens)
-# Leave empty in local development to run in clearly labeled Demo/Mock Mode.
+# Leave empty (or REPLACE_ME) to run in clearly labeled Demo/Mock Mode.
 REPLICATE_API_TOKEN=
 
 # Optional: Replicate webhook signing secret (whsec_...)

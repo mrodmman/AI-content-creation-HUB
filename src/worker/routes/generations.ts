@@ -73,6 +73,7 @@ generationRoutes.post('/', async (c) => {
     const result = await submitGenerationJob(c.env, execCtx, {
       ...parsed.data,
       createdBy: user.email,
+      requestOrigin: new URL(c.req.url).origin,
     });
     return c.json(result, result.deduplicated ? 200 : 202);
   } catch (err) {

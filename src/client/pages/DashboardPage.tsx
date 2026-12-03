@@ -250,10 +250,19 @@ export function DashboardPage({
                   <ShieldCheck className="h-4 w-4 text-emerald-400" />
                   Authentication
                 </span>
-                <Badge tone={systemStatus?.authMode === 'cloudflare-access' ? 'emerald' : 'blue'}>
+                <Badge
+                  tone={
+                    systemStatus?.authMode === 'cloudflare-access' ||
+                    systemStatus?.authMode === 'password'
+                      ? 'emerald'
+                      : 'blue'
+                  }
+                >
                   {systemStatus?.authMode === 'cloudflare-access'
                     ? 'Cloudflare Access'
-                    : 'Local Dev Bypass'}
+                    : systemStatus?.authMode === 'password'
+                      ? 'Password Protected'
+                      : 'Local Dev Bypass'}
                 </Badge>
               </div>
 

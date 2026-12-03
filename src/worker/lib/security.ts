@@ -19,9 +19,17 @@ const ALLOWED_UPLOAD_MIME_TYPES: Record<string, string> = {
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB for reference uploads
 
+export function isConfiguredSecret(value?: string | null): boolean {
+  if (!value) return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (/^REPLACE_ME$/i.test(trimmed)) return false;
+  return true;
+}
+
 export function isMockModeEnabled(env: Env): boolean {
   if (env.ENABLE_MOCK_MODE === 'true') return true;
-  if (!env.REPLICATE_API_TOKEN || env.REPLICATE_API_TOKEN.trim() === '') return true;
+  if (!isConfiguredSecret(env.REPLICATE_API_TOKEN)) return true;
   return false;
 }
 
@@ -316,9 +324,123 @@ async function fetchJwks(teamDomain: string): Promise<JwkKey[]> {
   return keys;
 }
 
+export const STUDIO_SESSION_COOKIE = 'kraken_studio_session';
+const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60; // 30 days
+
+function toBase64Url(bytes: Uint8Array): string {
+  return bytesToBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+async function importSessionHmacKey(password: string): Promise<CryptoKey> {
+  const keyMaterial = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(`kraken-studio-session-v1:${password}`),
+  );
+  return crypto.subtle.importKey(
+    'raw',
+    keyMaterial,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify'],
+  );
+}
+
+export function isPasswordAuthConfigured(env: Env): boolean {
+  return isConfiguredSecret(env.STUDIO_PASSWORD);
+}
+
+export function isCloudflareAccessConfigured(env: Env): boolean {
+  return isConfiguredSecret(env.CF_ACCESS_TEAM_DOMAIN) && isConfiguredSecret(env.CF_ACCESS_AUD);
+}
+
+export async function verifyStudioPassword(inputPassword: string, expectedPassword: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const [inputHash, expectedHash] = await Promise.all([
+    sha256Hex(enc.encode(inputPassword)),
+    sha256Hex(enc.encode(expectedPassword)),
+  ]);
+  return timingSafeEqual(inputHash, expectedHash);
+}
+
+export async function createPasswordSessionToken(
+  password: string,
+  nowSeconds = Math.floor(Date.now() / 1000),
+): Promise<string> {
+  const payload = JSON.stringify({
+    sub: 'studio-owner',
+    iat: nowSeconds,
+    exp: nowSeconds + SESSION_TTL_SECONDS,
+  });
+  const payloadB64 = toBase64Url(new TextEncoder().encode(payload));
+  const key = await importSessionHmacKey(password);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payloadB64));
+  const sigB64 = toBase64Url(new Uint8Array(sig));
+  return `${payloadB64}.${sigB64}`;
+}
+
+export async function verifyPasswordSessionToken(
+  token: string,
+  password: string,
+  nowSeconds = Math.floor(Date.now() / 1000),
+): Promise<boolean> {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 2) return false;
+    const [payloadB64, sigB64] = parts;
+    if (!payloadB64 || !sigB64) return false;
+
+    const key = await importSessionHmacKey(password);
+    const sigBytes = base64ToBytes(sigB64);
+    const validSig = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      sigBytes as BufferSource,
+      new TextEncoder().encode(payloadB64),
+    );
+    if (!validSig) return false;
+
+    const parsed = JSON.parse(new TextDecoder().decode(base64ToBytes(payloadB64))) as {
+      sub?: string;
+      exp?: number;
+    };
+    if (parsed.sub !== 'studio-owner') return false;
+    if (typeof parsed.exp !== 'number' || parsed.exp < nowSeconds) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function buildSessionSetCookieHeader(token: string, isHttps: boolean): string {
+  const parts = [
+    `${STUDIO_SESSION_COOKIE}=${token}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${SESSION_TTL_SECONDS}`,
+  ];
+  if (isHttps) parts.push('Secure');
+  return parts.join('; ');
+}
+
+export function buildSessionClearCookieHeader(isHttps: boolean): string {
+  const parts = [
+    `${STUDIO_SESSION_COOKIE}=`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=0',
+  ];
+  if (isHttps) parts.push('Secure');
+  return parts.join('; ');
+}
+
 /**
- * Validate Cloudflare Access JWT from `Cf-Access-Jwt-Assertion` header using Web Crypto RS256.
- * Fails closed whenever production mode is active or Access configuration is missing.
+ * Authenticate a studio API request using:
+ * 1) Signed `STUDIO_PASSWORD` session cookie (when `STUDIO_PASSWORD` secret is configured)
+ * 2) Cloudflare Access JWT from `Cf-Access-Jwt-Assertion` / `CF_Authorization` (RS256 via JWKS)
+ * 3) Local dev bypass strictly when `ENVIRONMENT=development` and `DEV_AUTH_BYPASS=true`
+ * Fails closed whenever production mode is active or valid credentials are missing.
  */
 export async function authenticateRequest(
   request: Request,
@@ -327,6 +449,22 @@ export async function authenticateRequest(
   const isDev = (env.ENVIRONMENT ?? 'development') === 'development';
   const allowDevBypass = isDev && env.DEV_AUTH_BYPASS === 'true';
 
+  // 1. Check built-in password session cookie if STUDIO_PASSWORD is configured
+  if (isPasswordAuthConfigured(env)) {
+    const sessionToken = extractCookieValue(request.headers.get('cookie'), STUDIO_SESSION_COOKIE);
+    if (sessionToken && (await verifyPasswordSessionToken(sessionToken, env.STUDIO_PASSWORD!.trim()))) {
+      return {
+        ok: true,
+        user: {
+          email: 'owner@kraken.studio',
+          sub: 'studio-owner',
+          authMode: 'password',
+        },
+      };
+    }
+  }
+
+  // 2. Check Cloudflare Access JWT if present
   const token =
     request.headers.get('cf-access-jwt-assertion') ??
     extractCookieValue(request.headers.get('cookie'), 'CF_Authorization');
@@ -345,12 +483,18 @@ export async function authenticateRequest(
     return {
       ok: false,
       status: 401,
-      error: 'Authentication required. Missing Cloudflare Access assertion.',
+      error: isPasswordAuthConfigured(env)
+        ? 'Please sign in with your Studio password.'
+        : 'Authentication required. Set STUDIO_PASSWORD or configure Cloudflare Access.',
     };
   }
 
-  const teamDomain = env.CF_ACCESS_TEAM_DOMAIN?.replace(/\/+$/, '');
-  const expectedAud = env.CF_ACCESS_AUD?.trim();
+  const teamDomain = isConfiguredSecret(env.CF_ACCESS_TEAM_DOMAIN)
+    ? env.CF_ACCESS_TEAM_DOMAIN!.trim().replace(/\/+$/, '')
+    : undefined;
+  const expectedAud = isConfiguredSecret(env.CF_ACCESS_AUD)
+    ? env.CF_ACCESS_AUD!.trim()
+    : undefined;
 
   if (!teamDomain || !expectedAud) {
     if (allowDevBypass) {
@@ -365,8 +509,10 @@ export async function authenticateRequest(
     }
     return {
       ok: false,
-      status: 500,
-      error: 'Cloudflare Access is not configured on this Worker.',
+      status: 401,
+      error: isPasswordAuthConfigured(env)
+        ? 'Please sign in with your Studio password.'
+        : 'Authentication is not configured on this Worker.',
     };
   }
 

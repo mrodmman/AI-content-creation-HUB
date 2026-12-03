@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { SystemStatus } from '../../shared/types';
-import { checkRateLimit, isMockModeEnabled } from '../lib/security';
+import { checkRateLimit, isConfiguredSecret, isMockModeEnabled } from '../lib/security';
 import { getMediaProvider } from '../providers';
 import { ensureDemoDataSeeded } from '../services/seed';
 import { isTelegramConfigured, sendTelegramTestMessage } from '../services/telegram';
@@ -32,10 +32,8 @@ systemRoutes.get('/status', async (c) => {
     webhookEndpoint: `${baseUrl}/api/webhooks/replicate`,
     userEmail: user.email,
     authMode: user.authMode,
-    replicateConfigured: Boolean(env.REPLICATE_API_TOKEN && env.REPLICATE_API_TOKEN.trim() !== ''),
-    replicateWebhookSecretConfigured: Boolean(
-      env.REPLICATE_WEBHOOK_SECRET && env.REPLICATE_WEBHOOK_SECRET.trim() !== '',
-    ),
+    replicateConfigured: isConfiguredSecret(env.REPLICATE_API_TOKEN),
+    replicateWebhookSecretConfigured: isConfiguredSecret(env.REPLICATE_WEBHOOK_SECRET),
     telegramConfigured: isTelegramConfigured(env),
     mockModeActive: mockMode,
     databaseConnected: dbConnected,

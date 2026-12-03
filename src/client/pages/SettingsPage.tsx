@@ -331,7 +331,14 @@ export function SettingsPage({
               </div>
               <div className="flex items-center justify-between py-1">
                 <span className="text-slate-400">Auth Verification Mode</span>
-                <Badge tone={systemStatus?.authMode === 'cloudflare-access' ? 'emerald' : 'blue'}>
+                <Badge
+                  tone={
+                    systemStatus?.authMode === 'cloudflare-access' ||
+                    systemStatus?.authMode === 'password'
+                      ? 'emerald'
+                      : 'blue'
+                  }
+                >
                   {systemStatus?.authMode || 'dev-bypass'}
                 </Badge>
               </div>

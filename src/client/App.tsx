@@ -7,6 +7,7 @@ import {
   Images,
   Layers,
   LayoutDashboard,
+  LogOut,
   Menu,
   Settings,
   Sparkles,
@@ -15,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  AuthStatus,
   CharacterProfile,
   Collection,
   GenerationJob,
@@ -25,6 +27,7 @@ import type {
   SystemStatus,
   UsageSummary,
 } from '../shared/types';
+import { LoginScreen } from './components/LoginScreen';
 import {
   StudioWorkspace,
   type StudioHandoffPayload,
@@ -125,6 +128,8 @@ export function App() {
   });
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
   const [models, setModels] = useState<StudioModel[]>([]);
   const [prompts, setPrompts] = useState<SavedPrompt[]>([]);
@@ -187,6 +192,13 @@ export function App() {
 
   const bootstrap = useCallback(async () => {
     try {
+      const status = await api.getAuthStatus();
+      setAuthStatus(status);
+      setAuthChecked(true);
+      if (!status.authenticated) {
+        return;
+      }
+
       await refreshSystem();
       await Promise.all([
         refreshModels(),
@@ -196,6 +208,7 @@ export function App() {
         refreshActivityAndUsage(),
       ]);
     } catch (err) {
+      setAuthChecked(true);
       pushToast(
         err instanceof Error ? err.message : 'Unable to reach Kraken Studio API.',
         'error',
@@ -210,6 +223,20 @@ export function App() {
     refreshActivityAndUsage,
     pushToast,
   ]);
+
+  const handleLogout = useCallback(async () => {
+    try {
+      await api.logout();
+    } catch {
+      // ignore
+    }
+    setSystemStatus(null);
+    setAuthStatus((prev) =>
+      prev
+        ? { ...prev, authenticated: false, authMode: null }
+        : { authenticated: false, authMode: null, passwordConfigured: true, accessConfigured: false },
+    );
+  }, []);
 
   useEffect(() => {
     void bootstrap();
@@ -305,13 +332,38 @@ export function App() {
               <Badge tone="emerald">Live API</Badge>
             )}
           </div>
-          <p className="mt-1.5 truncate font-mono text-[10px] text-slate-500">
-            {systemStatus?.userEmail || 'Connecting...'}
-          </p>
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            <p className="truncate font-mono text-[10px] text-slate-500">
+              {systemStatus?.userEmail || 'Connecting...'}
+            </p>
+            {(systemStatus?.authMode === 'password' || authStatus?.authMode === 'password') && (
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium text-slate-400 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                title="Sign out"
+              >
+                <LogOut className="h-3 w-3" />
+                Sign out
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
   );
+
+  if (!authChecked) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-slate-400">
+        Loading Kraken Creator Studio...
+      </div>
+    );
+  }
+
+  if (authStatus && !authStatus.authenticated) {
+    return <LoginScreen authStatus={authStatus} onAuthenticated={bootstrap} />;
+  }
 
   return (
     <div className="flex min-h-screen bg-transparent text-slate-100">

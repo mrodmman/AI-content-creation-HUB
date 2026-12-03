@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  STUDIO_SESSION_COOKIE,
   authenticateRequest,
+  createPasswordSessionToken,
   isAllowedReplicateMediaUrl,
+  isMockModeEnabled,
   redactSecrets,
   validateUploadedFile,
+  verifyPasswordSessionToken,
   verifyReplicateWebhook,
+  verifyStudioPassword,
 } from '../src/worker/lib/security';
 import type { Env } from '../src/worker/types';
 
@@ -136,5 +141,47 @@ describe('Cloudflare Access fail-closed auth', () => {
     if (res.ok) {
       expect(res.user.authMode).toBe('dev-bypass');
     }
+  });
+});
+
+describe('Built-in STUDIO_PASSWORD authentication & placeholders', () => {
+  it('verifies passwords in constant time and validates signed session cookies', async () => {
+    const pw = 'super-secret-studio-pass!';
+    expect(await verifyStudioPassword(pw, pw)).toBe(true);
+    expect(await verifyStudioPassword('wrong-pass', pw)).toBe(false);
+
+    const token = await createPasswordSessionToken(pw);
+    expect(await verifyPasswordSessionToken(token, pw)).toBe(true);
+    expect(await verifyPasswordSessionToken(token, 'rotated-password')).toBe(false);
+
+    const fakeEnv = {
+      ENVIRONMENT: 'production',
+      STUDIO_PASSWORD: pw,
+    } as unknown as Env;
+
+    const authedReq = new Request('https://ai-content-creation-hub.example.workers.dev/api/models', {
+      headers: { cookie: `${STUDIO_SESSION_COOKIE}=${token}` },
+    });
+    const okRes = await authenticateRequest(authedReq, fakeEnv);
+    expect(okRes.ok).toBe(true);
+    if (okRes.ok) {
+      expect(okRes.user.authMode).toBe('password');
+    }
+
+    const unauthReq = new Request('https://ai-content-creation-hub.example.workers.dev/api/models');
+    const failRes = await authenticateRequest(unauthReq, fakeEnv);
+    expect(failRes.ok).toBe(false);
+    if (!failRes.ok) {
+      expect(failRes.status).toBe(401);
+    }
+  });
+
+  it('treats REPLACE_ME placeholders as unconfigured Demo Mode', () => {
+    expect(
+      isMockModeEnabled({ REPLICATE_API_TOKEN: 'REPLACE_ME' } as unknown as Env),
+    ).toBe(true);
+    expect(
+      isMockModeEnabled({ REPLICATE_API_TOKEN: 'r8_live_real_token' } as unknown as Env),
+    ).toBe(false);
   });
 });

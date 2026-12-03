@@ -1,5 +1,6 @@
 import type {
   AppSettingsBundle,
+  AuthStatus,
   CharacterProfile,
   Collection,
   GenerationJob,
@@ -49,6 +50,18 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  // Auth
+  getAuthStatus: () => request<AuthStatus>('/api/auth/status'),
+  login: (password: string) =>
+    request<{ ok: boolean }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ password }),
+    }),
+  logout: () =>
+    request<{ ok: boolean }>('/api/auth/logout', {
+      method: 'POST',
+    }),
+
   // System
   getSystemStatus: () => request<SystemStatus>('/api/system/status'),
   testReplicate: () =>

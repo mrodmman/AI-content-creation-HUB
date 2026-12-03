@@ -10,6 +10,7 @@ export interface Env {
   APP_BASE_URL?: string;
 
   // Worker secrets (set via `wrangler secret put` or `.dev.vars` locally)
+  STUDIO_PASSWORD?: string;
   REPLICATE_API_TOKEN?: string;
   REPLICATE_WEBHOOK_SECRET?: string;
   TELEGRAM_BOT_TOKEN?: string;
@@ -23,7 +24,7 @@ export interface Env {
 export interface AuthUser {
   email: string;
   sub: string;
-  authMode: 'cloudflare-access' | 'dev-bypass';
+  authMode: 'cloudflare-access' | 'password' | 'dev-bypass';
 }
 
 export interface AppVariables {

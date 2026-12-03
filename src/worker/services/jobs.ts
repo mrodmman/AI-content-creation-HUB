@@ -308,6 +308,7 @@ export interface SubmitGenerationInput {
   clientRequestId?: string;
   confirmedExpensive?: boolean;
   createdBy: string;
+  requestOrigin?: string;
 }
 
 export async function submitGenerationJob(
@@ -467,7 +468,7 @@ export async function submitGenerationJob(
       provider,
     );
 
-    const baseUrl = (env.APP_BASE_URL || '').replace(/\/+$/, '');
+    const baseUrl = (env.APP_BASE_URL || req.requestOrigin || '').replace(/\/+$/, '');
     const webhookUrl =
       /^https:\/\//i.test(baseUrl) && !baseUrl.includes('localhost')
         ? `${baseUrl}/api/webhooks/replicate`

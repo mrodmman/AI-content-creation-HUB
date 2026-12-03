@@ -292,13 +292,21 @@ export interface AppSettingsBundle {
   studio: StudioSettings;
 }
 
+export interface AuthStatus {
+  authenticated: boolean;
+  authMode: 'cloudflare-access' | 'password' | 'dev-bypass' | null;
+  passwordConfigured: boolean;
+  accessConfigured: boolean;
+  userEmail?: string;
+}
+
 export interface SystemStatus {
   environment: string;
   appName: string;
   appBaseUrl: string;
   webhookEndpoint: string;
   userEmail: string;
-  authMode: 'cloudflare-access' | 'dev-bypass';
+  authMode: 'cloudflare-access' | 'password' | 'dev-bypass';
   replicateConfigured: boolean;
   replicateWebhookSecretConfigured: boolean;
   telegramConfigured: boolean;
